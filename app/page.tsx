@@ -15,7 +15,7 @@ export default function Home() {
           I need an editor
         </Link>
         <Link
-          href="/editors"
+          href="/become-editor"
           className="rounded-lg border border-blue-600 px-6 py-3 text-blue-600 font-semibold"
         >
           I am an editor
