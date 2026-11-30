@@ -1,37 +1,42 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { supabase } from "../../lib/supabase";
 
-const editors = [
-  {
-    id: 1,
-    name: "Sample Editor 1",
-    level: "Pro",
-    price: 1500,
-    bio: "Sample profile. Real editors will appear here soon.",
-    whatsapp: "919999999999",
-  },
-  {
-    id: 2,
-    name: "Sample Editor 2",
-    level: "Intermediate",
-    price: 700,
-    bio: "Sample profile. Real editors will appear here soon.",
-    whatsapp: "919999999999",
-  },
-  {
-    id: 3,
-    name: "Sample Editor 3",
-    level: "Beginner",
-    price: 300,
-    bio: "Sample profile. Real editors will appear here soon.",
-    whatsapp: "919999999999",
-  },
-];
+type Editor = {
+  id: string;
+  name: string;
+  level: string;
+  price: number;
+  whatsapp: string;
+  sample_link: string | null;
+  bio: string | null;
+};
 
 export default function EditorsPage() {
+  const [editors, setEditors] = useState<Editor[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [level, setLevel] = useState("All");
   const [maxPrice, setMaxPrice] = useState("");
+
+  useEffect(() => {
+    async function loadEditors() {
+      const { data, error } = await supabase
+        .from("editors")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        setLoadError("Could not load editors: " + error.message);
+      } else {
+        setEditors(data ?? []);
+      }
+      setLoading(false);
+    }
+
+    loadEditors();
+  }, []);
 
   const filtered = editors.filter((e) => {
     const levelOk = level === "All" || e.level === level;
@@ -64,24 +69,42 @@ export default function EditorsPage() {
         />
       </div>
 
+      {loading && <p className="mt-8 text-gray-600">Loading editors...</p>}
+      {loadError && <p className="mt-8 text-red-600">{loadError}</p>}
+
       <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {filtered.map((e) => (
           <div key={e.id} className="rounded-xl bg-white p-5 shadow">
             <h2 className="text-xl font-semibold text-gray-900">{e.name}</h2>
             <p className="mt-1 text-sm text-blue-600">{e.level}</p>
-            <p className="mt-3 text-gray-600">{e.bio}</p>
-            <p className="mt-3 font-bold text-gray-900">From ₹{e.price} per video</p>
-            <a
-              href={`https://wa.me/${e.whatsapp}`}
-              target="_blank"
-              className="mt-4 inline-block rounded-lg bg-green-600 px-4 py-2 font-semibold text-white"
-            >
-              Chat on WhatsApp
-            </a>
+            {e.bio && <p className="mt-3 text-gray-600">{e.bio}</p>}
+            <p className="mt-3 font-bold text-gray-900">
+              From ₹{e.price} per video
+            </p>
+            {e.sample_link && (
+              <a
+                href={e.sample_link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-block text-sm text-blue-600 underline"
+              >
+                See sample work
+              </a>
+            )}
+            <div>
+              <a
+                href={`https://wa.me/${e.whatsapp}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 inline-block rounded-lg bg-green-600 px-4 py-2 font-semibold text-white"
+              >
+                Chat on WhatsApp
+              </a>
+            </div>
           </div>
         ))}
-        {filtered.length === 0 && (
-          <p className="text-gray-600">No editors match your filters.</p>
+        {!loading && !loadError && filtered.length === 0 && (
+          <p className="text-gray-600">No editors found yet.</p>
         )}
       </div>
     </main>
