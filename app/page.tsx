@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function Home() {
   return (
     <main className="min-h-screen flex flex-col items-center justify-center bg-gray-50 p-6 text-center">
@@ -6,12 +8,18 @@ export default function Home() {
         Hire the right video editor at the right price.
       </p>
       <div className="mt-8 flex gap-4">
-        <button className="rounded-lg bg-blue-600 px-6 py-3 text-white font-semibold">
+        <Link
+          href="/editors"
+          className="rounded-lg bg-blue-600 px-6 py-3 text-white font-semibold"
+        >
           I need an editor
-        </button>
-        <button className="rounded-lg border border-blue-600 px-6 py-3 text-blue-600 font-semibold">
+        </Link>
+        <Link
+          href="/editors"
+          className="rounded-lg border border-blue-600 px-6 py-3 text-blue-600 font-semibold"
+        >
           I am an editor
-        </button>
+        </Link>
       </div>
     </main>
   );
