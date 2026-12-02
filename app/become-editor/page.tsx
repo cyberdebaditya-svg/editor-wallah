@@ -1,10 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "../../lib/supabase";
 
 export default function BecomeEditorPage() {
+  const router = useRouter();
+  const [userId, setUserId] = useState<string | null>(null);
+  const [checking, setChecking] = useState(true);
+
   const [name, setName] = useState("");
   const [level, setLevel] = useState("Beginner");
   const [price, setPrice] = useState("");
@@ -13,23 +18,55 @@ export default function BecomeEditorPage() {
   const [bio, setBio] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    async function check() {
+      const { data } = await supabase.auth.getUser();
+      const user = data.user;
+
+      if (!user) {
+        router.replace("/login");
+        return;
+      }
+
+      const { data: existing } = await supabase
+        .from("editors")
+        .select("id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (existing) {
+        router.replace("/my-profile");
+        return;
+      }
+
+      setUserId(user.id);
+      setChecking(false);
+    }
+
+    check();
+  }, [router]);
 
   async function handleSubmit() {
     setError("");
 
-    if (!name.trim() || !price || !whatsapp.trim()) {
-      setError("Please fill in your name, price and WhatsApp number.");
+    const digits = whatsapp.replace(/\D/g, "");
+
+    if (!name.trim() || !price || digits.length < 10) {
+      setError(
+        "Please fill in your name, price and a valid WhatsApp number (with 91)."
+      );
       return;
     }
 
     setLoading(true);
 
     const { error: insertError } = await supabase.from("editors").insert({
+      user_id: userId,
       name: name.trim(),
       level,
       price: Number(price),
-      whatsapp: whatsapp.replace(/\D/g, ""),
+      whatsapp: digits,
       sample_link: sampleLink.trim(),
       bio: bio.trim(),
     });
@@ -37,23 +74,23 @@ export default function BecomeEditorPage() {
     setLoading(false);
 
     if (insertError) {
-      setError("Something went wrong: " + insertError.message);
+      if (insertError.code === "23505") {
+        setError(
+          "This WhatsApp number is already used, or you already have a profile."
+        );
+      } else {
+        setError("Something went wrong: " + insertError.message);
+      }
       return;
     }
 
-    setSubmitted(true);
+    router.push("/my-profile");
   }
 
-  if (submitted) {
+  if (checking) {
     return (
-      <main className="min-h-screen bg-gray-50 p-6 text-center flex flex-col items-center justify-center">
-        <h1 className="text-3xl font-bold text-gray-900">Profile created!</h1>
-        <p className="mt-3 text-gray-600">
-          Clients can now find you on Editor Wallah.
-        </p>
-        <Link href="/editors" className="mt-6 text-blue-600 font-semibold">
-          See all editors
-        </Link>
+      <main className="min-h-screen bg-gray-50 p-6">
+        <p className="text-gray-600">Loading...</p>
       </main>
     );
   }
@@ -64,7 +101,13 @@ export default function BecomeEditorPage() {
   return (
     <main className="min-h-screen bg-gray-50 p-6">
       <div className="mx-auto max-w-lg">
-        <h1 className="text-3xl font-bold text-gray-900">Join as an Editor</h1>
+        <Link href="/my-profile" className="text-sm text-[#173b36] underline">
+          Back to my profile
+        </Link>
+
+        <h1 className="mt-4 text-3xl font-bold text-gray-900">
+          Join as an Editor
+        </h1>
         <p className="mt-2 text-gray-600">
           Create your profile so clients can find and hire you.
         </p>
@@ -119,7 +162,7 @@ export default function BecomeEditorPage() {
 
           <p className="text-sm text-gray-500">
             Your WhatsApp number will be visible to clients on your public
-            profile.
+            profile. One number can be used for one profile only.
           </p>
 
           {error && <p className="text-red-600">{error}</p>}
@@ -127,7 +170,7 @@ export default function BecomeEditorPage() {
           <button
             onClick={handleSubmit}
             disabled={loading}
-            className="rounded-lg bg-blue-600 px-6 py-3 text-white font-semibold disabled:opacity-50"
+            className="rounded-lg bg-[#173b36] px-6 py-3 font-semibold text-white disabled:opacity-50"
           >
             {loading ? "Saving..." : "Create my profile"}
           </button>

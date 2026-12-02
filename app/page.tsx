@@ -3,7 +3,14 @@ import Image from "next/image";
 
 export default function Home() {
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center bg-[#f4f1e9] p-6 text-center">
+    <main className="relative min-h-screen flex flex-col items-center justify-center bg-[#f4f1e9] p-6 text-center">
+      <Link
+        href="/login"
+        className="absolute right-6 top-6 rounded-lg border border-[#173b36] px-4 py-2 text-sm font-semibold text-[#173b36]"
+      >
+        Editor Login
+      </Link>
+
       <Image
         src="/logo-circle.png"
         alt="Editor Wallah logo"
